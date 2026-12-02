@@ -1,6 +1,7 @@
 pub mod api;
 pub mod backup;
 pub mod catalog;
+pub mod clock;
 pub mod db;
 pub mod error;
 pub mod license;

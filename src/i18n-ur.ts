@@ -1,4 +1,10 @@
 export const UR: Record<string, string> = {
+  "Keep this computer on Pakistan time (Karachi, +5) and check its clock when ShopPOS opens": "اس کمپیوٹر کو پاکستان کے وقت (کراچی، +5) پر رکھیں اور ShopPOS کھلنے پر گھڑی چیک کریں",
+  "Fix the clock now": "ابھی گھڑی درست کریں",
+  "Fixing...": "درست ہو رہی ہے...",
+  "Computer time zone set to Pakistan (Karachi)": "کمپیوٹر کا ٹائم زون پاکستان (کراچی) پر لگ گیا",
+  "Windows will ask for permission. Press Yes.": "ونڈوز اجازت مانگے گا۔ Yes دبائیں۔",
+  "Computer clock fixed. It will now stay correct by itself.": "کمپیوٹر کی گھڑی درست ہو گئی۔ اب یہ خود درست رہے گی۔",
   "Print the vehicle terms (Urdu) at the bottom of sale receipts": "فروخت کی رسید کے نیچے گاڑی کی شرائط (اردو) چھاپیں",
   "Parties": "کھاتے",
   "+ New party": "+ نیا کھاتہ",
@@ -631,6 +637,7 @@ export const UR: Record<string, string> = {
 const MONEY = "([^\\s]*\\s?[-\\d,.]+)";
 
 export const UR_PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
+  [/^This computer's clock is wrong by about (.+) \((behind|ahead)\)\. Sales and receipts would get the wrong date and time\.$/, (m) => `اس کمپیوٹر کی گھڑی تقریباً ${m[1].replace("day(s)", "دن").replace("hour(s)", "گھنٹے").replace("minute(s)", "منٹ")} ${m[2] === "behind" ? "پیچھے" : "آگے"} ہے۔ فروخت اور رسیدوں پر غلط تاریخ اور وقت آئے گا۔`],
   [/^Received payment from (.+)$/, (m) => `${m[1]} سے رقم وصول`],
   [/^Gave \/ sold on credit to (.+)$/, (m) => `${m[1]} کو دیا / ادھار پر بیچا`],
   [/^Sale (S-\d+)$/, (m) => `فروخت ${m[1]}`],

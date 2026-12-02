@@ -17,6 +17,7 @@ export type Settings = {
   receipt_guarantors: number;
   reminder_days: number;
   receipt_terms: boolean;
+  auto_timezone: boolean;
   terms_note1: string;
   terms_note2: string;
   terms_text: string;

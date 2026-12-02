@@ -1,5 +1,6 @@
 import Icon from "./components/Icon";
 import LangSwitch from "./components/LangSwitch";
+import ClockBanner from "./components/ClockBanner";
 import PartiesPage, { PartyPage, ReminderBell } from "./pages/Parties";
 import { ShowroomLogo, TractorDrawing } from "./components/TractorArt";
 import { PhotoHost } from "./components/PhotoViewer";
@@ -199,6 +200,7 @@ function Main(props: { updateNote: string; migratedFrom: number | null }) {
             <LangSwitch />
           </div>
           <TractorDrawing variant={WATERMARK[route.path] ?? 0} className="app-watermark no-print" testid="app-watermark" />
+          <ClockBanner />
           <BackupBanner />
           {page}
         </main>

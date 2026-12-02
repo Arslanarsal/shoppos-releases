@@ -23,6 +23,7 @@ pub fn defaults() -> Value {
         "receipt_guarantors": 2,
         "reminder_days": 30,
         "receipt_terms": true,
+        "auto_timezone": true,
         "terms_note1": TERMS_NOTE1,
         "terms_note2": TERMS_NOTE2,
         "terms_text": TERMS_TEXT,
@@ -37,7 +38,7 @@ pub fn defaults() -> Value {
 
 const ALLOWED: &[&str] = &[
     "shop_name", "shop_logo", "shop_address", "shop_phone", "shop_email", "currency_symbol", "currency_code",
-    "money_decimals", "date_format", "receipt_header", "receipt_footer", "receipt_show_logo", "receipt_watermark", "contacts", "contact_groups", "receipt_guarantors", "reminder_days", "receipt_terms", "terms_note1", "terms_note2", "terms_text", "theme", "accent",
+    "money_decimals", "date_format", "receipt_header", "receipt_footer", "receipt_show_logo", "receipt_watermark", "contacts", "contact_groups", "receipt_guarantors", "reminder_days", "receipt_terms", "auto_timezone", "terms_note1", "terms_note2", "terms_text", "theme", "accent",
     "font_scale", "backup_dest", "backup_interval_minutes",
 ];
 
@@ -97,7 +98,7 @@ fn sanitize(k: &str, v: Value) -> Value {
         "money_decimals" => json!(if v.as_i64() == Some(2) || v.as_str() == Some("2") { 2 } else { 0 }),
         "font_scale" => json!(v.as_f64().unwrap_or(1.0).clamp(0.9, 1.5)),
         "backup_interval_minutes" => json!(v.as_i64().unwrap_or(60).clamp(5, 24 * 60)),
-        "receipt_show_logo" | "receipt_watermark" | "receipt_terms" => json!(v.as_bool().unwrap_or(true)),
+        "receipt_show_logo" | "receipt_watermark" | "receipt_terms" | "auto_timezone" => json!(v.as_bool().unwrap_or(true)),
         "reminder_days" => json!(v.as_i64().or_else(|| v.as_str().and_then(|x| x.parse().ok())).unwrap_or(30).clamp(1, 3650)),
         "receipt_guarantors" => json!(v.as_i64().or_else(|| v.as_str().and_then(|x| x.parse().ok())).unwrap_or(2).clamp(0, 6)),
         "contact_groups" => {

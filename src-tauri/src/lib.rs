@@ -57,6 +57,90 @@ fn auto_backup_dir() -> Option<std::path::PathBuf> {
     }
 }
 
+#[cfg(windows)]
+fn hidden(cmd: &str) -> std::process::Command {
+    use std::os::windows::process::CommandExt;
+    let mut c = std::process::Command::new(cmd);
+    c.creation_flags(0x0800_0000);
+    c
+}
+
+const PK_ZONE: &str = "Pakistan Standard Time";
+
+fn current_zone() -> String {
+    #[cfg(windows)]
+    {
+        hidden("tzutil").arg("/g").output().map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default()
+    }
+    #[cfg(not(windows))]
+    {
+        String::new()
+    }
+}
+
+#[tauri::command]
+async fn clock_check(auto_zone: bool) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        #[allow(unused_mut)]
+        let mut zone = current_zone();
+        #[allow(unused_mut)]
+        let mut zone_changed = false;
+        #[cfg(windows)]
+        if auto_zone && !zone.is_empty() && zone != PK_ZONE {
+            let ok = hidden("tzutil").args(["/s", PK_ZONE]).status().map(|s| s.success()).unwrap_or(false);
+            if ok {
+                zone_changed = true;
+                zone = current_zone();
+            }
+        }
+        #[cfg(not(windows))]
+        let _ = auto_zone;
+        let test = std::env::var("SHOPPOS_TEST_CLOCK_OFFSET").ok().and_then(|v| v.parse::<i64>().ok());
+        let offset = test.or_else(pos_core::clock::internet_offset_seconds);
+        json!({ "zone": zone, "zone_ok": zone.is_empty() || zone == PK_ZONE, "zone_changed": zone_changed, "offset": offset, "windows": cfg!(windows) || test.is_some() })
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+const FIX_SCRIPT: &str = r#"param([int]$Adjust = 0)
+$ErrorActionPreference = "Continue"
+tzutil /s "Pakistan Standard Time"
+Set-Service w32time -StartupType Automatic
+Start-Service w32time
+w32tm /config /manualpeerlist:"time.windows.com,0x9 time.google.com,0x9 pool.ntp.org,0x9" /syncfromflags:manual /reliable:no /update
+Set-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Services\W32Time\TimeProviders\NtpClient" -Name SpecialPollInterval -Value 3600 -ErrorAction SilentlyContinue
+Restart-Service w32time
+Start-Sleep 2
+w32tm /resync /force
+$synced = ($LASTEXITCODE -eq 0)
+if (-not $synced -and $Adjust -ne 0) { Set-Date -Adjust (New-TimeSpan -Seconds $Adjust) | Out-Null }
+$action = New-ScheduledTaskAction -Execute "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -Argument '-NoProfile -WindowStyle Hidden -Command "Start-Service w32time; w32tm /resync /force"'
+$boot = New-ScheduledTaskTrigger -AtStartup
+$hourly = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(2) -RepetitionInterval (New-TimeSpan -Hours 1) -RepetitionDuration (New-TimeSpan -Days 3650)
+$principal = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Highest
+$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
+Register-ScheduledTask -TaskName "ShopPOS Time Sync" -Action $action -Trigger @($boot, $hourly) -Principal $principal -Settings $settings -Force | Out-Null
+"#;
+
+#[tauri::command]
+fn clock_fix(offset: i64) -> Result<Value, String> {
+    #[cfg(windows)]
+    {
+        let path = std::env::temp_dir().join("shoppos-fix-clock.ps1");
+        std::fs::write(&path, FIX_SCRIPT).map_err(|e| e.to_string())?;
+        let inner = format!("-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{}\" -Adjust {}", path.display(), offset.clamp(-3_000_000_000, 3_000_000_000));
+        let outer = format!("Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -ArgumentList '{}'", inner.replace('\'', "''"));
+        hidden("powershell").args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &outer]).spawn().map_err(|e| e.to_string())?;
+        Ok(json!({ "started": true }))
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (offset, FIX_SCRIPT);
+        Ok(json!({ "started": false }))
+    }
+}
+
 fn license_dir(core: &Core) -> std::path::PathBuf {
     core.data_dir.parent().map(|p| p.join("ShopPOS License")).unwrap_or_else(|| core.data_dir.join("license"))
 }
@@ -194,7 +278,7 @@ pub fn run() {
                 }
             }
         })
-        .invoke_handler(tauri::generate_handler![call, update_run, license_status, license_activate])
+        .invoke_handler(tauri::generate_handler![call, update_run, license_status, license_activate, clock_check, clock_fix])
         .run(tauri::generate_context!())
         .expect("error while running ShopPOS");
 }

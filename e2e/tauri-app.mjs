@@ -155,6 +155,19 @@ async function main() {
   }
 
   {
+    const a = await startApp({ ...base, SHOPPOS_UPDATE_URL: "http://127.0.0.1:9/latest.json", SHOPPOS_TEST_CLOCK_OFFSET: "7200" });
+    try {
+      await a.until(async () => (await a.text()).includes("clock is wrong"), "clock warning");
+      const t = await a.text();
+      check(t.includes("wrong by about 2 hour(s) (behind)") && t.includes("Fix the clock now"), "clock: a computer clock 2 hours wrong shows a warning with a Fix button");
+    } catch (e) {
+      check(false, `clock scenario: ${e.message}`);
+    } finally {
+      await a.close();
+    }
+  }
+
+  {
     const conf = JSON.parse(fs.readFileSync(path.join(root, "src-tauri", "tauri.conf.json"), "utf8"));
     const wrongSig = fs.readFileSync(process.env.WRONG_SIG_FILE, "utf8").trim();
     const feed = {
