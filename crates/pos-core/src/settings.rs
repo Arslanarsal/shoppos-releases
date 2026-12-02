@@ -22,6 +22,10 @@ pub fn defaults() -> Value {
         "contact_groups": [],
         "receipt_guarantors": 2,
         "reminder_days": 30,
+        "receipt_terms": true,
+        "terms_note1": TERMS_NOTE1,
+        "terms_note2": TERMS_NOTE2,
+        "terms_text": TERMS_TEXT,
         "theme": "light",
         "accent": "#1d4ed8",
         "font_scale": 1.0,
@@ -33,9 +37,13 @@ pub fn defaults() -> Value {
 
 const ALLOWED: &[&str] = &[
     "shop_name", "shop_logo", "shop_address", "shop_phone", "shop_email", "currency_symbol", "currency_code",
-    "money_decimals", "date_format", "receipt_header", "receipt_footer", "receipt_show_logo", "receipt_watermark", "contacts", "contact_groups", "receipt_guarantors", "reminder_days", "theme", "accent",
+    "money_decimals", "date_format", "receipt_header", "receipt_footer", "receipt_show_logo", "receipt_watermark", "contacts", "contact_groups", "receipt_guarantors", "reminder_days", "receipt_terms", "terms_note1", "terms_note2", "terms_text", "theme", "accent",
     "font_scale", "backup_dest", "backup_interval_minutes",
 ];
+
+pub const TERMS_NOTE1: &str = "نوٹ: گاڑی 15 یوم کے اندر اپنے نام ٹرانسفر کروالیں (شکریہ)";
+pub const TERMS_NOTE2: &str = "نوٹ: لیٹ ہونے کی صورت میں 500 روپے یومیہ جرمانہ ادا کروں گا۔ اگر مالکان گاڑی ضبط کر لیں تو میں کسی قسم کی قانونی کاروائی کرنے کا مجاز نہیں ہوں گا";
+pub const TERMS_TEXT: &str = "سے پہلے گاڑی یا گاڑی کے کاغذات کے متعلق لین دین، جھگڑا یا مقدمہ ہوا تو وہ بذمہ فروخت کنندہ ہوگا اور آج کے بعد گاڑی ہذا کے کاغذات کے متعلق ہر طرح کی ذمہ داری خرید کنندہ پر عائد ہوگی۔ مالکان شوروم یا گاڑی کے متعلق کاغذات کے کسی قسم کے ذمہ دار نہیں ہیں۔";
 
 pub const OLD_FOOTER: &str = "Thank you for shopping with us";
 pub const FOOTER: &str = "Thank you for your business.\nWarranty and free services as per the manufacturer's terms. Please keep this receipt for warranty, registration and service.";
@@ -89,7 +97,7 @@ fn sanitize(k: &str, v: Value) -> Value {
         "money_decimals" => json!(if v.as_i64() == Some(2) || v.as_str() == Some("2") { 2 } else { 0 }),
         "font_scale" => json!(v.as_f64().unwrap_or(1.0).clamp(0.9, 1.5)),
         "backup_interval_minutes" => json!(v.as_i64().unwrap_or(60).clamp(5, 24 * 60)),
-        "receipt_show_logo" | "receipt_watermark" => json!(v.as_bool().unwrap_or(true)),
+        "receipt_show_logo" | "receipt_watermark" | "receipt_terms" => json!(v.as_bool().unwrap_or(true)),
         "reminder_days" => json!(v.as_i64().or_else(|| v.as_str().and_then(|x| x.parse().ok())).unwrap_or(30).clamp(1, 3650)),
         "receipt_guarantors" => json!(v.as_i64().or_else(|| v.as_str().and_then(|x| x.parse().ok())).unwrap_or(2).clamp(0, 6)),
         "contact_groups" => {
@@ -133,6 +141,7 @@ pub fn receipt_snapshot(conn: &Connection) -> Result<Value> {
         "shop_name": pick("shop_name"), "shop_logo": pick("shop_logo"), "shop_address": pick("shop_address"),
         "shop_phone": pick("shop_phone"), "shop_email": pick("shop_email"), "currency_symbol": pick("currency_symbol"),
         "money_decimals": pick("money_decimals"), "date_format": pick("date_format"), "receipt_header": pick("receipt_header"),
-        "receipt_footer": pick("receipt_footer"), "receipt_show_logo": pick("receipt_show_logo"), "receipt_watermark": pick("receipt_watermark"), "contacts": pick("contacts"), "contact_groups": pick("contact_groups"), "receipt_guarantors": pick("receipt_guarantors"), "accent": pick("accent")
+        "receipt_footer": pick("receipt_footer"), "receipt_show_logo": pick("receipt_show_logo"), "receipt_watermark": pick("receipt_watermark"), "contacts": pick("contacts"), "contact_groups": pick("contact_groups"), "receipt_guarantors": pick("receipt_guarantors"), "receipt_terms": pick("receipt_terms"), "terms_note1": pick("terms_note1"),
+        "terms_note2": pick("terms_note2"), "terms_text": pick("terms_text"), "accent": pick("accent")
     }))
 }

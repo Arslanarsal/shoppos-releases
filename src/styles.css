@@ -1741,3 +1741,41 @@ html[dir="rtl"] .r-qty {
 .content > .topbar {
   z-index: 30;
 }
+
+.r-terms {
+  margin-top: 0.8rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed #999;
+  font-family: "Segoe UI", Tahoma, "Noto Naskh Arabic", sans-serif;
+  font-size: 0.78rem;
+  line-height: 1.6;
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.r-terms-note {
+  background: #1e3a8a;
+  color: #fff;
+  border-radius: 6px;
+  padding: 0.2rem 0.5rem;
+  font-weight: 700;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.r-terms-line {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.35rem;
+  white-space: nowrap;
+  margin-top: 0.3rem;
+}
+.r-blank {
+  flex: 1;
+  min-width: 3rem;
+  border-bottom: 1px solid #555;
+  min-height: 1.1em;
+}
+.r-terms-text {
+  margin: 0;
+}

@@ -576,6 +576,9 @@ async function main() {
     const trec = await page.textContent('[data-testid="receipt"]');
     check(trec.includes("Chassis number: MF240-778") && trec.includes("Model: MF 240 Super") && trec.includes("Engine number: ENG-55120") && trec.includes("Father's name: Muhammad Akram") && !trec.includes("29,00,000") && !trec.includes("2,900,000"), "tractor receipt has model, engine number and buyer details, no buy price");
     check((await page.locator('[data-testid="receipt"] [data-testid="r-watermark"]').count()) === 1, "tractor watermark on the receipt");
+    const terms = await page.textContent('[data-testid="r-terms"]');
+    check(terms.includes("15 یوم") && terms.includes("500 روپے") && terms.includes("آج مورخہ") && terms.includes("بوقت") && terms.includes("دستخط فروخت کنندہ") && terms.includes("دستخط خرید کنندہ") && terms.includes("گاڑی بنام") && !terms.includes("شناختی کارڈ"), "vehicle terms at the bottom of the sale slip, without the ID card number row");
+    check((await page.locator('[data-testid="r-terms"] .r-blank').count()) === 5, "blank lines for date, time, seller and buyer signature, and vehicle name");
     const tg = await page.textContent('[data-testid="r-guarantors"]');
     check(tg.includes("Guarantor 1") && tg.includes("Guarantor 2") && !tg.includes("Guarantor 3"), "sale without guarantor names still prints with 2 empty guarantor boxes");
     await shot(page, "H-tractor-receipt");
@@ -588,6 +591,15 @@ async function main() {
     await page.click('[data-testid="item-save"]');
     await page.locator(".alert-error", { hasText: "must be different" }).waitFor();
     check((await page.textContent(".alert-error")).includes("Massey 240 red"), "same chassis number in the Chassis number field is refused, even typed differently");
+
+    step = "L terms optional";
+    await page.goto(base + "#/settings?tab=receipt");
+    await page.locator('[data-testid="r-terms"]').waitFor();
+    await page.uncheck('[data-testid="set-terms"]');
+    await page.locator('[data-testid="r-terms"]').waitFor({ state: "detached" });
+    check(true, "vehicle terms can be switched off in Settings (receipt preview updates)");
+    await page.check('[data-testid="set-terms"]');
+    await page.locator('[data-testid="r-terms"]').waitFor();
 
     step = "K quick add item";
     await page.goto(base + "#/item/new");

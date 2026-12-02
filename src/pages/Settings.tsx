@@ -197,6 +197,16 @@ export default function SettingsPage(props: { tab: string }) {
             <label className="check">
               <input type="checkbox" checked={s.receipt_watermark !== false} onChange={(e) => set({ receipt_watermark: e.target.checked })} data-testid="set-watermark" /> Light tractor picture behind the receipt
             </label>
+            <label className="check">
+              <input type="checkbox" checked={s.receipt_terms !== false} onChange={(e) => set({ receipt_terms: e.target.checked })} data-testid="set-terms" /> Print the vehicle terms (Urdu) at the bottom of sale receipts
+            </label>
+            {s.receipt_terms !== false && (
+              <div className="stack-tight" dir="rtl" lang="ur" data-no-translate>
+                <textarea rows={2} value={s.terms_note1 ?? ""} onChange={(e) => set({ terms_note1: e.target.value })} data-testid="set-terms-note1" />
+                <textarea rows={3} value={s.terms_note2 ?? ""} onChange={(e) => set({ terms_note2: e.target.value })} data-testid="set-terms-note2" />
+                <textarea rows={4} value={s.terms_text ?? ""} onChange={(e) => set({ terms_text: e.target.value })} data-testid="set-terms-text" />
+              </div>
+            )}
             <Label text="Guarantor boxes on sale receipts">
               <select value={s.receipt_guarantors ?? 2} onChange={(e) => set({ receipt_guarantors: Number(e.target.value) })} style={{ width: 120 }} data-testid="set-guarantors">
                 {[0, 1, 2, 3, 4, 5, 6].map((n) => (

@@ -1,4 +1,5 @@
 export const UR: Record<string, string> = {
+  "Print the vehicle terms (Urdu) at the bottom of sale receipts": "فروخت کی رسید کے نیچے گاڑی کی شرائط (اردو) چھاپیں",
   "Parties": "کھاتے",
   "+ New party": "+ نیا کھاتہ",
   "New party": "نیا کھاتہ",

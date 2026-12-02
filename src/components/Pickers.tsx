@@ -197,6 +197,7 @@ export function Receipt(props: { txn: any }) {
         </div>
       )}
       {s.receipt_footer && <div className="r-foot">{s.receipt_footer}</div>}
+      {t.kind === "sale" && s.receipt_terms !== false && <SaleTerms s={s} />}
     </div>
   );
 }
@@ -229,6 +230,42 @@ function Guarantors(props: { saved: any[]; boxes: number }) {
           </div>
         </div>
       ))}
+    </div>
+  );
+}
+
+const T1 = "نوٹ: گاڑی 15 یوم کے اندر اپنے نام ٹرانسفر کروالیں (شکریہ)";
+const T2 = "نوٹ: لیٹ ہونے کی صورت میں 500 روپے یومیہ جرمانہ ادا کروں گا۔ اگر مالکان گاڑی ضبط کر لیں تو میں کسی قسم کی قانونی کاروائی کرنے کا مجاز نہیں ہوں گا";
+const T3 = "سے پہلے گاڑی یا گاڑی کے کاغذات کے متعلق لین دین، جھگڑا یا مقدمہ ہوا تو وہ بذمہ فروخت کنندہ ہوگا اور آج کے بعد گاڑی ہذا کے کاغذات کے متعلق ہر طرح کی ذمہ داری خرید کنندہ پر عائد ہوگی۔ مالکان شوروم یا گاڑی کے متعلق کاغذات کے کسی قسم کے ذمہ دار نہیں ہیں۔";
+
+function SaleTerms(props: { s: any }) {
+  const s = props.s;
+  const n1 = s.terms_note1 ?? T1;
+  const n2 = s.terms_note2 ?? T2;
+  const tx = s.terms_text ?? T3;
+  return (
+    <div className="r-terms" dir="rtl" lang="ur" data-no-translate data-testid="r-terms">
+      {n1 && <div className="r-terms-note">{n1}</div>}
+      {n2 && <div className="r-terms-note">{n2}</div>}
+      <div className="r-terms-line">
+        <span>آج مورخہ</span>
+        <span className="r-blank" />
+        <span>بوقت</span>
+        <span className="r-blank" />
+      </div>
+      {tx && <p className="r-terms-text">{tx}</p>}
+      <div className="r-terms-line">
+        <span>دستخط فروخت کنندہ</span>
+        <span className="r-blank" />
+      </div>
+      <div className="r-terms-line">
+        <span>دستخط خرید کنندہ</span>
+        <span className="r-blank" />
+      </div>
+      <div className="r-terms-line">
+        <span>گاڑی بنام</span>
+        <span className="r-blank" />
+      </div>
     </div>
   );
 }
