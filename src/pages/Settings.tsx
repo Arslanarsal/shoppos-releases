@@ -194,6 +194,15 @@ export default function SettingsPage(props: { tab: string }) {
             <label className="check">
               <input type="checkbox" checked={s.receipt_watermark !== false} onChange={(e) => set({ receipt_watermark: e.target.checked })} data-testid="set-watermark" /> Light tractor picture behind the receipt
             </label>
+            <Label text="Guarantor boxes on sale receipts">
+              <select value={s.receipt_guarantors ?? 2} onChange={(e) => set({ receipt_guarantors: Number(e.target.value) })} style={{ width: 120 }} data-testid="set-guarantors">
+                {[0, 1, 2, 3, 4, 5, 6].map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </Label>
             <p className="muted">To choose which item details are printed, open Categories & fields, press Change on a field and tick Print on receipts.</p>
             <div>
               <button className="btn btn-primary" onClick={() => save()}>

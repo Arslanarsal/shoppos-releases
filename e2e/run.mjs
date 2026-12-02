@@ -297,6 +297,9 @@ async function main() {
     await page.fill('[data-testid="sale-detail-name-1"]', "CNIC");
     await page.fill('[data-testid="sale-detail-value-1"]', "35202-1234567-1");
     check(await page.isChecked('[data-testid="sale-detail-print-1"]'), "new sale details print on the slip unless unticked");
+    check((await page.locator('[data-testid^="g-name-"]').count()) === 2, "2 guarantor rows on the sale screen by default");
+    await page.fill('[data-testid="g-name-0"]', "Ghulam Sarwar");
+    await page.fill('[data-testid="g-cnic-0"]', "61101-1111111-1");
     await page.uncheck('[data-testid="sale-detail-print-1"]');
     check((await page.textContent('[data-testid="trade-total"]')) === "Rs 36,000", "sale total before confirm");
     await page.locator('[data-testid="line-profit"]', { hasText: "Profit Rs 12,000" }).waitFor();
@@ -324,6 +327,8 @@ async function main() {
     check(rtext.includes("Thank you for your business") && rtext.includes("manufacturer's terms") && !rtext.includes("shopping with us"), "professional footer on the receipt");
     check(!rtext.includes("8,000") && !rtext.includes("12,000 profit") && !rtext.includes("Profit"), "buy price and profit are not on the slip");
     check(rtext.includes("Phone: 0300-1234567") && !rtext.includes("35202"), "ticked detail printed on the slip, the unticked one kept private");
+    const gtx = await page.textContent('[data-testid="r-guarantors"]');
+    check(gtx.includes("Guarantor 1") && gtx.includes("Ghulam Sarwar") && gtx.includes("61101-1111111-1") && gtx.includes("Guarantor 2") && (gtx.match(/Signature:/g) || []).length === 2, "slip prints 2 guarantor boxes: one filled, one empty to write by hand, both with signature lines");
     check(rtext.includes("Drawer count: 4") && rtext.includes("Scratch note: Small scratch on left side"), "all item details printed on the slip");
     check(await photoLoaded(page, ".r-logo"), "logo on receipt");
     await shot(page, "B-receipt");
@@ -340,6 +345,16 @@ async function main() {
     await page.click('[data-testid="record-note-save"]');
     await page.locator('[data-testid="record-extras"]', { hasText: "bank transfer" }).waitFor();
     check(true, "after the sale: one more photo, new customer details and a note added");
+    await page.fill('[data-testid="record-g-name"]', "Muhammad Akram");
+    await page.fill('[data-testid="record-g-cnic"]', "35202-2222222-2");
+    await page.click('[data-testid="record-g-add"]');
+    await page.locator('[data-testid="record-guarantors"]', { hasText: "Muhammad Akram" }).waitFor();
+    await page.click('[data-testid="record-g-name"]');
+    await page.fill('[data-testid="record-g-name"]', "Bashir");
+    await page.click('[data-testid="record-g-add"]');
+    await page.locator('[data-testid="record-guarantors"]', { hasText: "Bashir" }).waitFor();
+    const g3 = await page.textContent('[data-testid="r-guarantors"]');
+    check(g3.includes("Guarantor 3") && g3.includes("Muhammad Akram") && g3.includes("Bashir"), "more guarantors added after the sale, slip shows all 3");
     await page.locator('[data-testid="txn-photos"] img').first().click();
     await page.locator('[data-testid="photo-viewer"]').waitFor();
     const img = page.locator('[data-testid="pv-img"]');
@@ -561,6 +576,8 @@ async function main() {
     const trec = await page.textContent('[data-testid="receipt"]');
     check(trec.includes("Chassis number: MF240-778") && trec.includes("Model: MF 240 Super") && trec.includes("Engine number: ENG-55120") && trec.includes("Father's name: Muhammad Akram") && !trec.includes("29,00,000") && !trec.includes("2,900,000"), "tractor receipt has model, engine number and buyer details, no buy price");
     check((await page.locator('[data-testid="receipt"] [data-testid="r-watermark"]').count()) === 1, "tractor watermark on the receipt");
+    const tg = await page.textContent('[data-testid="r-guarantors"]');
+    check(tg.includes("Guarantor 1") && tg.includes("Guarantor 2") && !tg.includes("Guarantor 3"), "sale without guarantor names still prints with 2 empty guarantor boxes");
     await shot(page, "H-tractor-receipt");
     await page.click('[data-testid="trade-new"]');
     await page.goto(base + "#/item/new");

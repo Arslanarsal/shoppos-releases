@@ -1621,3 +1621,35 @@ html[dir="rtl"] .r-qty {
 .r-group-phone {
   direction: ltr;
 }
+
+.r-guarantors {
+  margin-top: 0.8rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed #999;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem 0.9rem;
+  font-size: 0.8rem;
+}
+.r-g-title {
+  font-weight: 700;
+  margin-bottom: 0.15rem;
+}
+.r-g-line {
+  display: flex;
+  gap: 0.3rem;
+  align-items: flex-end;
+  margin-top: 0.35rem;
+  white-space: nowrap;
+}
+.r-g-fill {
+  flex: 1;
+  min-width: 2rem;
+  min-height: 1.1em;
+  border-bottom: 1px solid #555;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.g-num {
+  width: 1.3rem;
+}

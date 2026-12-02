@@ -169,6 +169,7 @@ export function Receipt(props: { txn: any }) {
         </div>
       </div>
       {t.notes && t.kind !== "return" && t.kind !== "reversal" && <div className="r-note">{t.notes}</div>}
+      {t.kind === "sale" && <Guarantors saved={t.guarantors ?? []} boxes={typeof s.receipt_guarantors === "number" ? s.receipt_guarantors : 2} />}
       {Array.isArray(s.contact_groups) && s.contact_groups.length > 0 && (
         <div className="r-groups" data-testid="r-groups">
           {s.contact_groups.map((g: any, i: number) => (
@@ -188,3 +189,34 @@ export function Receipt(props: { txn: any }) {
   );
 }
 
+
+function Guarantors(props: { saved: any[]; boxes: number }) {
+  const n = Math.max(props.saved.length, props.boxes);
+  if (n === 0) return null;
+  const rows = Array.from({ length: n }, (_, i) => props.saved[i] ?? {});
+  return (
+    <div className="r-guarantors" data-testid="r-guarantors">
+      {rows.map((g, i) => (
+        <div key={i} className="r-guarantor">
+          <div className="r-g-title">
+            <span>Guarantor</span> {i + 1}
+          </div>
+          <div className="r-g-line">
+            <span>Name:</span> <span className="r-g-fill">{g.name || ""}</span>
+          </div>
+          <div className="r-g-line">
+            <span>ID card no.:</span> <span className="r-g-fill">{g.cnic || ""}</span>
+          </div>
+          {g.phone && (
+            <div className="r-g-line">
+              <span>Phone:</span> <span className="r-g-fill">{g.phone}</span>
+            </div>
+          )}
+          <div className="r-g-line">
+            <span>Signature:</span> <span className="r-g-fill" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}

@@ -207,6 +207,8 @@ function AddToRecord(props: { t: any; onDone: () => void }) {
   const t = props.t;
   const [note, setNote] = useState("");
   const [more, setMore] = useState<Detail[]>([]);
+  const [gName, setGName] = useState("");
+  const [gCnic, setGCnic] = useState("");
   const [party, setParty] = useState<string | null>(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -284,6 +286,35 @@ function AddToRecord(props: { t: any; onDone: () => void }) {
           </>
         )}
       </div>
+      {t.kind === "sale" && (
+        <div className="stack-tight" data-testid="record-guarantors">
+          <strong>Guarantors</strong>
+          {t.guarantors?.length > 0 ? (
+            <ol className="extras">
+              {t.guarantors.map((g: any) => (
+                <li key={g.id}>
+                  {g.name || "-"}
+                  {g.cnic && <span className="muted"> · {g.cnic}</span>}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <span className="muted small">No guarantor names saved. The slip prints empty guarantor boxes to fill by hand.</span>
+          )}
+          <div className="detail-row">
+            <input className="grow" value={gName} onChange={(e) => setGName(e.target.value)} placeholder="Guarantor name" data-testid="record-g-name" />
+            <input className="grow" value={gCnic} onChange={(e) => setGCnic(e.target.value)} placeholder="ID card no." data-testid="record-g-cnic" />
+            <button
+              className="btn"
+              disabled={!gName.trim() && !gCnic.trim()}
+              onClick={async () => (await send({ guarantors: [{ name: gName, cnic: gCnic }] }, "Guarantor added")) && (setGName(""), setGCnic(""))}
+              data-testid="record-g-add"
+            >
+              Add guarantor
+            </button>
+          </div>
+        </div>
+      )}
       <div className="stack-tight">
         <strong>Details</strong>
         {t.info?.length > 0 ? (

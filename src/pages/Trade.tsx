@@ -28,6 +28,10 @@ export default function TradePage(props: { mode: "sale" | "purchase"; preset?: s
   const submitting = useRef(false);
   const [photos, setPhotos] = useState<any[]>([]);
   const [details, setDetails] = useState<Detail[]>([]);
+  const [guarantors, setGuarantors] = useState<{ name: string; cnic: string }[]>([
+    { name: "", cnic: "" },
+    { name: "", cnic: "" },
+  ]);
   const [uploading, setUploading] = useState(0);
   const photoInput = useRef<HTMLInputElement>(null);
   const addPhotos = async (files: FileList | null) => {
@@ -131,6 +135,7 @@ export default function TradePage(props: { mode: "sale" | "purchase"; preset?: s
         lines: lines.map((l, i) => ({ item_id: l.item.id, qty: calc[i].q, unit_price: calc[i].p, line_discount: calc[i].d })),
         photos,
         details,
+        guarantors: sale ? guarantors : [],
       });
       setConfirm(false);
       setDone(r);
@@ -151,6 +156,10 @@ export default function TradePage(props: { mode: "sale" | "purchase"; preset?: s
     setDiscount("");
     setPhotos([]);
     setDetails([]);
+    setGuarantors([
+      { name: "", cnic: "" },
+      { name: "", cnic: "" },
+    ]);
     setDone(null);
     setToken(newToken());
     if (props.preset) go(sale ? "/sale" : "/purchase");
@@ -187,6 +196,7 @@ export default function TradePage(props: { mode: "sale" | "purchase"; preset?: s
             </div>
           </div>
         </div>
+        {sale && <GuarantorRows rows={guarantors} onChange={setGuarantors} />}
         <div className="lbl">
           <span className="lbl-text">More details (optional)</span>
           <DetailRows rows={details} onChange={setDetails} testid="sale-detail" />
@@ -484,6 +494,35 @@ function LotSource(props: { lot: any }) {
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+function GuarantorRows(props: { rows: { name: string; cnic: string }[]; onChange: (rows: { name: string; cnic: string }[]) => void }) {
+  const set = (i: number, p: Partial<{ name: string; cnic: string }>) => props.onChange(props.rows.map((r, j) => (j === i ? { ...r, ...p } : r)));
+  return (
+    <div className="lbl" data-testid="guarantors">
+      <span className="lbl-text">Guarantors (optional)</span>
+      <div className="details-box">
+        {props.rows.map((r, i) => (
+          <div key={i} className="detail-row">
+            <span className="muted small g-num">{i + 1}.</span>
+            <input className="grow" value={r.name} onChange={(e) => set(i, { name: e.target.value })} placeholder="Guarantor name" data-testid={`g-name-${i}`} />
+            <input className="grow" value={r.cnic} onChange={(e) => set(i, { cnic: e.target.value })} placeholder="ID card no." data-testid={`g-cnic-${i}`} />
+            {i >= 2 && (
+              <button type="button" className="btn btn-ghost" aria-label="Take off" onClick={() => props.onChange(props.rows.filter((_, j) => j !== i))}>
+                ✕
+              </button>
+            )}
+          </div>
+        ))}
+        <div>
+          <button type="button" className="chip chip-btn" onClick={() => props.onChange([...props.rows, { name: "", cnic: "" }])} data-testid="g-add">
+            + Add guarantor
+          </button>
+        </div>
+        <span className="muted small">Leave empty to write by hand on the printed slip. Signatures are always signed by hand.</span>
+      </div>
     </div>
   );
 }

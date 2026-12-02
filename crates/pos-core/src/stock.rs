@@ -118,6 +118,36 @@ pub struct DocInput {
     pub photos: Vec<crate::catalog::PhotoRef>,
     #[serde(default)]
     pub details: Vec<DetailInput>,
+    #[serde(default)]
+    pub guarantors: Vec<GuarantorInput>,
+}
+
+#[derive(Deserialize, Debug, Clone, Default)]
+pub struct GuarantorInput {
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub cnic: String,
+    #[serde(default)]
+    pub phone: String,
+}
+
+fn insert_txn_guarantors(tx: &Connection, txn_id: i64, rows: &[GuarantorInput]) -> Result<usize> {
+    let now = chrono::Utc::now().to_rfc3339();
+    let mut n = 0;
+    for g in rows {
+        let (name, cnic, phone) = (g.name.trim(), g.cnic.trim(), g.phone.trim());
+        if name.is_empty() && cnic.is_empty() && phone.is_empty() {
+            continue;
+        }
+        let cut = |s: &str| s.chars().take(120).collect::<String>();
+        tx.execute(
+            "INSERT INTO txn_guarantors(txn_id,name,cnic,phone,created_at) VALUES(?1,?2,?3,?4,?5)",
+            params![txn_id, cut(name), cut(cnic), cut(phone), now],
+        )?;
+        n += 1;
+    }
+    Ok(n)
 }
 
 #[derive(Deserialize, Debug, Clone)]
@@ -374,6 +404,7 @@ pub fn purchase_post(conn: &mut Connection, d: &DocInput) -> Result<Value> {
     }
     insert_txn_photos(&tx, txn_id, &d.photos)?;
     insert_txn_details(&tx, txn_id, &d.details)?;
+    insert_txn_guarantors(&tx, txn_id, &d.guarantors)?;
     tx.commit()?;
     txn_get(conn, txn_id)
 }
@@ -415,6 +446,7 @@ pub fn sale_post(conn: &mut Connection, d: &DocInput) -> Result<Value> {
     }
     insert_txn_photos(&tx, txn_id, &d.photos)?;
     insert_txn_details(&tx, txn_id, &d.details)?;
+    insert_txn_guarantors(&tx, txn_id, &d.guarantors)?;
     tx.commit()?;
     txn_get(conn, txn_id)
 }
@@ -774,6 +806,11 @@ pub fn txn_get(conn: &Connection, id: i64) -> Result<Value> {
         .query_map([id], |r| Ok(json!({ "id": r.get::<_, i64>(0)?, "name": r.get::<_, String>(1)?, "value": r.get::<_, String>(2)?, "print": r.get::<_, i64>(3)? == 1, "created_at": r.get::<_, String>(4)? })))?
         .collect::<std::result::Result<_, _>>()?;
     t["info"] = Value::Array(info);
+    let guarantors: Vec<Value> = conn
+        .prepare("SELECT id, name, cnic, phone, created_at FROM txn_guarantors WHERE txn_id=?1 ORDER BY id")?
+        .query_map([id], |r| Ok(json!({ "id": r.get::<_, i64>(0)?, "name": r.get::<_, String>(1)?, "cnic": r.get::<_, String>(2)?, "phone": r.get::<_, String>(3)?, "created_at": r.get::<_, String>(4)? })))?
+        .collect::<std::result::Result<_, _>>()?;
+    t["guarantors"] = Value::Array(guarantors);
     let rev = conn
         .query_row("SELECT id, number, business_date, reason FROM txns WHERE kind='reversal' AND related_txn_id=?1", [id], |r| {
             Ok(json!({ "id": r.get::<_, i64>(0)?, "number": r.get::<_, String>(1)?, "business_date": r.get::<_, String>(2)?, "reason": r.get::<_, String>(3)? }))
@@ -820,6 +857,8 @@ pub struct TxnAddInput {
     pub party: Option<String>,
     #[serde(default)]
     pub details: Vec<DetailInput>,
+    #[serde(default)]
+    pub guarantors: Vec<GuarantorInput>,
 }
 
 pub fn txn_add(conn: &mut Connection, d: &TxnAddInput) -> Result<Value> {
@@ -828,11 +867,13 @@ pub fn txn_add(conn: &mut Connection, d: &TxnAddInput) -> Result<Value> {
     let now = chrono::Utc::now().to_rfc3339();
     let note = d.note.trim();
     let party = d.party.as_deref().map(str::trim);
-    if d.photos.is_empty() && note.is_empty() && party.is_none() && d.details.iter().all(|x| x.name.trim().is_empty() && x.value.trim().is_empty()) {
+    let no_guarantor = d.guarantors.iter().all(|g| g.name.trim().is_empty() && g.cnic.trim().is_empty() && g.phone.trim().is_empty());
+    if d.photos.is_empty() && note.is_empty() && party.is_none() && no_guarantor && d.details.iter().all(|x| x.name.trim().is_empty() && x.value.trim().is_empty()) {
         return user("Nothing to add");
     }
     insert_txn_photos(&tx, d.txn_id, &d.photos)?;
     insert_txn_details(&tx, d.txn_id, &d.details)?;
+    insert_txn_guarantors(&tx, d.txn_id, &d.guarantors)?;
     if !note.is_empty() {
         tx.execute("INSERT INTO txn_extras(txn_id,kind,text,created_at) VALUES(?1,'note',?2,?3)", params![d.txn_id, note, now])?;
     }

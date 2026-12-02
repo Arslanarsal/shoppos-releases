@@ -14,6 +14,7 @@ export type Settings = {
   receipt_watermark: boolean;
   contacts: { name: string; title: string; phone: string }[];
   contact_groups: { name: string; phones: string[] }[];
+  receipt_guarantors: number;
   theme: "light" | "dark";
   accent: string;
   font_scale: number;

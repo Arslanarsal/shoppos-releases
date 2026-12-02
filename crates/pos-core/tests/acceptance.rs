@@ -747,3 +747,25 @@ fn automatic_second_backup_folder_without_choosing_anything() {
     ok(&fresh, "restore_apply", json!({ "path": snap }));
     assert_eq!(ok(&fresh, "item_search", json!({ "text": "Desk" }))["rows"][0]["stock"], 3, "shop comes back from the automatic folder even after the data folder was deleted");
 }
+
+#[test]
+fn guarantors_on_sales_can_be_added_later_and_never_removed() {
+    let dir = tempfile::tempdir().unwrap();
+    let core = new_shop(dir.path());
+    let (_, desk) = setup_desks(&core);
+    ok(&core, "purchase_post", json!({ "client_token": tok(), "business_date": "2026-03-01", "lines": [{ "item_id": desk, "qty": 3, "unit_price": 100 }] }));
+    assert_eq!(ok(&core, "settings_get", json!({}))["receipt_guarantors"], 2, "2 guarantor boxes on the slip by default");
+    let s = ok(&core, "sale_post", json!({ "client_token": tok(), "business_date": "2026-03-02", "party": "Ahsan",
+        "guarantors": [{ "name": "Ghulam Sarwar", "cnic": "35202-1111111-1" }, { "name": "", "cnic": "" }],
+        "lines": [{ "item_id": desk, "qty": 1, "unit_price": 200 }] }));
+    assert_eq!(s["guarantors"].as_array().unwrap().len(), 1, "empty guarantor rows are not saved");
+    assert_eq!(s["snapshot"]["receipt_guarantors"], 2);
+    let none = ok(&core, "sale_post", json!({ "client_token": tok(), "business_date": "2026-03-02", "lines": [{ "item_id": desk, "qty": 1, "unit_price": 200 }] }));
+    assert_eq!(none["guarantors"], json!([]), "a sale without guarantors still saves and prints");
+    let t = ok(&core, "txn_add", json!({ "txn_id": s["id"], "guarantors": [{ "name": "Akram", "cnic": "35202-2222222-2" }, { "name": "Bashir" }] }));
+    assert_eq!(t["guarantors"].as_array().unwrap().len(), 3, "more guarantors can be added after the sale");
+    assert_eq!(t["total"], s["total"]);
+    let db = rusqlite::Connection::open(dir.path().join("shop.db")).unwrap();
+    assert!(db.execute("DELETE FROM txn_guarantors", []).is_err());
+    assert!(db.execute("UPDATE txn_guarantors SET name='x'", []).is_err());
+}
