@@ -98,7 +98,7 @@ export function Receipt(props: { txn: any }) {
       <div className="r-head">
         {s.receipt_show_logo !== false && s.shop_logo && <img className="r-logo" src={fileUrl(s.shop_logo)} alt="" />}
         <div className="r-shop">{s.shop_name}</div>
-        {s.shop_address && <div>{s.shop_address}</div>}
+        {s.shop_address && <div className="r-address">{s.shop_address}</div>}
         {(s.shop_phone || s.shop_email) && <div>{[s.shop_phone, s.shop_email].filter(Boolean).join("  ")}</div>}
         {Array.isArray(s.contacts) &&
           s.contacts.map((c: any, i: number) => (
@@ -187,11 +187,13 @@ export function Receipt(props: { txn: any }) {
           {s.contact_groups.map((g: any, i: number) => (
             <div key={i} className="r-group">
               {g.name && <div className="r-group-name">{g.name}</div>}
-              {(g.phones ?? []).map((p: string, k: number) => (
-                <div key={k} className="r-group-phone">
-                  {p}
-                </div>
-              ))}
+              <div className="r-group-phones">
+                {(g.phones ?? []).map((p: string, k: number) => (
+                  <span key={k} className="r-group-phone">
+                    {p}
+                  </span>
+                ))}
+              </div>
             </div>
           ))}
         </div>
