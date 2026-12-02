@@ -120,6 +120,8 @@ pub struct DocInput {
     pub details: Vec<DetailInput>,
     #[serde(default)]
     pub guarantors: Vec<GuarantorInput>,
+    #[serde(default)]
+    pub payment: Option<crate::party::PaymentInput>,
 }
 
 #[derive(Deserialize, Debug, Clone, Default)]
@@ -446,6 +448,10 @@ pub fn sale_post(conn: &mut Connection, d: &DocInput) -> Result<Value> {
     }
     insert_txn_photos(&tx, txn_id, &d.photos)?;
     insert_txn_details(&tx, txn_id, &d.details)?;
+    if let Some(p) = &d.payment {
+        let number: String = tx.query_row("SELECT number FROM txns WHERE id=?1", [txn_id], |r| r.get(0))?;
+        crate::party::record_sale(&tx, txn_id, &number, &date, total, &d.party, p)?;
+    }
     insert_txn_guarantors(&tx, txn_id, &d.guarantors)?;
     tx.commit()?;
     txn_get(conn, txn_id)
@@ -811,6 +817,9 @@ pub fn txn_get(conn: &Connection, id: i64) -> Result<Value> {
         .query_map([id], |r| Ok(json!({ "id": r.get::<_, i64>(0)?, "name": r.get::<_, String>(1)?, "cnic": r.get::<_, String>(2)?, "phone": r.get::<_, String>(3)?, "created_at": r.get::<_, String>(4)? })))?
         .collect::<std::result::Result<_, _>>()?;
     t["guarantors"] = Value::Array(guarantors);
+    if let Some(pay) = crate::party::sale_payment(conn, id)? {
+        t["payment"] = pay;
+    }
     let rev = conn
         .query_row("SELECT id, number, business_date, reason FROM txns WHERE kind='reversal' AND related_txn_id=?1", [id], |r| {
             Ok(json!({ "id": r.get::<_, i64>(0)?, "number": r.get::<_, String>(1)?, "business_date": r.get::<_, String>(2)?, "reason": r.get::<_, String>(3)? }))

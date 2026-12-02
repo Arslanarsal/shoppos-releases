@@ -20,6 +20,7 @@ pub const MIGRATIONS: &[Migration] = &[
     Migration { version: 7, name: "print all item details on receipts", sql: include_str!("../migrations/0007_print_all_fields.sql") },
     Migration { version: 8, name: "photos can never be removed", sql: include_str!("../migrations/0008_photos_permanent.sql") },
     Migration { version: 9, name: "guarantors on sales", sql: include_str!("../migrations/0009_txn_guarantors.sql") },
+    Migration { version: 10, name: "parties, payments and reminders", sql: include_str!("../migrations/0010_parties.sql") },
 ];
 
 pub fn latest_version() -> i64 {

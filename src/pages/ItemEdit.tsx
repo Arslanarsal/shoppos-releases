@@ -426,3 +426,79 @@ function ProfitLine(props: { qty: number | null; buy: number | null; sell: numbe
     </div>
   );
 }
+
+export function QuickAddItem(props: { categoryId?: string | null }) {
+  const { toast } = useApp();
+  const [cats, setCats] = useState<Category[]>([]);
+  const [categoryId, setCategoryId] = useState<number | null>(props.categoryId ? Number(props.categoryId) : null);
+  const [name, setName] = useState("");
+  const [catModal, setCatModal] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    call<Category[]>("category_list").then(setCats);
+  }, []);
+  const save = async () => {
+    setError("");
+    if (!name.trim()) return setError("Please type the item name");
+    if (!categoryId) return setError("Please choose a category");
+    setBusy(true);
+    try {
+      const r = await call("item_save", { category_id: categoryId, name, tracking: "quantity" });
+      toast(`"${r.item.name}" added`);
+      go(`/item/${r.item.id}`);
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="page">
+      <div className="page-head">
+        <h1>Add item</h1>
+      </div>
+      <div className="card stack" data-testid="quick-add">
+        <div className="grid2">
+          <Label text="Item name" required>
+            <input value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && save()} autoFocus data-testid="item-name" />
+          </Label>
+          <Label text="Category" required>
+            <select
+              value={categoryId ?? ""}
+              onChange={(e) => (e.target.value === "__new" ? setCatModal(true) : setCategoryId(e.target.value ? Number(e.target.value) : null))}
+              data-testid="item-category"
+            >
+              <option value="">Choose...</option>
+              {cats.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+              <option value="__new">+ New category...</option>
+            </select>
+          </Label>
+        </div>
+        <ErrorBox text={error} />
+        <div className="row">
+          <button className="btn" onClick={() => history.back()}>
+            Cancel
+          </button>
+          <button className="btn btn-primary btn-big" onClick={save} disabled={busy} data-testid="item-save">
+            Save item
+          </button>
+        </div>
+      </div>
+      {catModal && (
+        <NewCategory
+          onClose={() => setCatModal(false)}
+          onCreated={(c) => {
+            setCats((x) => [...x, c]);
+            setCategoryId(c.id);
+            setCatModal(false);
+          }}
+        />
+      )}
+    </div>
+  );
+}

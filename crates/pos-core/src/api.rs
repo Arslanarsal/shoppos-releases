@@ -505,6 +505,33 @@ fn business(c: &mut Connection, cmd: &str, a: &Value) -> Result<Value> {
         "item_get" => item_get(c, id_of(a)?)?,
         "txn_add" => stock::txn_add(c, &arg(a)?)?,
         "detail_names" => stock::detail_names(c)?,
+        "party_list" => crate::party::party_list(c, s(a, "q"))?,
+        "party_get" => crate::party::party_get(c, id_of(a)?)?,
+        "party_save" => {
+            let tx = c.transaction()?;
+            let id = crate::party::party_save(&tx, &arg(a)?)?;
+            tx.commit()?;
+            crate::party::party_get(c, id)?
+        }
+        "party_entry" => {
+            let tx = c.transaction()?;
+            let r = crate::party::entry_post(&tx, &arg(a)?)?;
+            tx.commit()?;
+            r
+        }
+        "reminder_set" => {
+            let tx = c.transaction()?;
+            let r = crate::party::reminder_set(&tx, a["party_id"].as_i64().unwrap_or(0), s(a, "due_date"))?;
+            tx.commit()?;
+            r
+        }
+        "reminder_done" => {
+            let tx = c.transaction()?;
+            let r = crate::party::reminder_done(&tx, a["party_id"].as_i64().unwrap_or(0))?;
+            tx.commit()?;
+            r
+        }
+        "reminders_due" => crate::party::reminders_due(c, s(a, "today"))?,
         "tractor_setup" => {
             let tx = c.transaction()?;
             let r = catalog::tractor_setup(&tx)?;

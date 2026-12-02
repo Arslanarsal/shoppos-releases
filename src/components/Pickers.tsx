@@ -167,6 +167,18 @@ export function Receipt(props: { txn: any }) {
           <span>{t.kind === "return" ? "Refund" : "Total"}</span>
           <span>{m(t.total)}</span>
         </div>
+        {t.payment && (
+          <>
+            <div data-testid="r-received">
+              <span>Received</span>
+              <span>{m(t.payment.received)}</span>
+            </div>
+            <div className="r-due" data-testid="r-due">
+              <span>Balance due</span>
+              <span>{m(t.payment.remaining)}</span>
+            </div>
+          </>
+        )}
       </div>
       {t.notes && t.kind !== "return" && t.kind !== "reversal" && <div className="r-note">{t.notes}</div>}
       {t.kind === "sale" && <Guarantors saved={t.guarantors ?? []} boxes={typeof s.receipt_guarantors === "number" ? s.receipt_guarantors : 2} />}

@@ -15,6 +15,7 @@ export type Settings = {
   contacts: { name: string; title: string; phone: string }[];
   contact_groups: { name: string; phones: string[] }[];
   receipt_guarantors: number;
+  reminder_days: number;
   theme: "light" | "dark";
   accent: string;
   font_scale: number;

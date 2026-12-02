@@ -150,6 +150,9 @@ export default function SettingsPage(props: { tab: string }) {
           </div>
           <ContactsEditor rows={s.contacts ?? []} onChange={(contacts) => set({ contacts })} />
           <GroupsEditor rows={s.contact_groups ?? []} onChange={(contact_groups) => set({ contact_groups })} />
+          <Label text="Payment reminder after (days)" hint="When a customer still has money to pay, the bell reminds you after this many days. You can change it for each sale.">
+            <input value={s.reminder_days ?? 30} onChange={(e) => set({ reminder_days: Number(e.target.value.replace(/\D/g, "")) || 0 })} inputMode="numeric" style={{ width: 120 }} data-testid="set-reminder-days" />
+          </Label>
           <div className="row">
             <Label text="Money sign">
               <input value={s.currency_symbol} onChange={(e) => set({ currency_symbol: e.target.value })} style={{ width: 100 }} />

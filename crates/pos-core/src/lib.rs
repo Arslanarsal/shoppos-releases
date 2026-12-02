@@ -4,6 +4,7 @@ pub mod catalog;
 pub mod db;
 pub mod error;
 pub mod license;
+pub mod party;
 pub mod reports;
 pub mod search;
 pub mod settings;

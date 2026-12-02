@@ -21,6 +21,7 @@ pub fn defaults() -> Value {
         "contacts": [],
         "contact_groups": [],
         "receipt_guarantors": 2,
+        "reminder_days": 30,
         "theme": "light",
         "accent": "#1d4ed8",
         "font_scale": 1.0,
@@ -32,7 +33,7 @@ pub fn defaults() -> Value {
 
 const ALLOWED: &[&str] = &[
     "shop_name", "shop_logo", "shop_address", "shop_phone", "shop_email", "currency_symbol", "currency_code",
-    "money_decimals", "date_format", "receipt_header", "receipt_footer", "receipt_show_logo", "receipt_watermark", "contacts", "contact_groups", "receipt_guarantors", "theme", "accent",
+    "money_decimals", "date_format", "receipt_header", "receipt_footer", "receipt_show_logo", "receipt_watermark", "contacts", "contact_groups", "receipt_guarantors", "reminder_days", "theme", "accent",
     "font_scale", "backup_dest", "backup_interval_minutes",
 ];
 
@@ -89,6 +90,7 @@ fn sanitize(k: &str, v: Value) -> Value {
         "font_scale" => json!(v.as_f64().unwrap_or(1.0).clamp(0.9, 1.5)),
         "backup_interval_minutes" => json!(v.as_i64().unwrap_or(60).clamp(5, 24 * 60)),
         "receipt_show_logo" | "receipt_watermark" => json!(v.as_bool().unwrap_or(true)),
+        "reminder_days" => json!(v.as_i64().or_else(|| v.as_str().and_then(|x| x.parse().ok())).unwrap_or(30).clamp(1, 3650)),
         "receipt_guarantors" => json!(v.as_i64().or_else(|| v.as_str().and_then(|x| x.parse().ok())).unwrap_or(2).clamp(0, 6)),
         "contact_groups" => {
             let rows = v.as_array().cloned().unwrap_or_default();

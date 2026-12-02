@@ -28,6 +28,9 @@ export default function TradePage(props: { mode: "sale" | "purchase"; preset?: s
   const submitting = useRef(false);
   const [photos, setPhotos] = useState<any[]>([]);
   const [details, setDetails] = useState<Detail[]>([]);
+  const { settings } = useApp();
+  const [received, setReceived] = useState("");
+  const [remindDays, setRemindDays] = useState(String(settings.reminder_days ?? 30));
   const [guarantors, setGuarantors] = useState<{ name: string; cnic: string }[]>([
     { name: "", cnic: "" },
     { name: "", cnic: "" },
@@ -99,8 +102,13 @@ export default function TradePage(props: { mode: "sale" | "purchase"; preset?: s
   const disc = parseMoney(discount) ?? 0;
   const total = subtotal - (Number.isNaN(disc) ? 0 : disc);
 
+  const receivedAmt = received.trim() ? parseMoney(received) : null;
+  const remaining = sale && receivedAmt !== null && !Number.isNaN(receivedAmt) ? Math.max(0, total - receivedAmt) : 0;
   const check = (): string => {
     if (lines.length === 0) return "Add at least one item";
+    if (sale && received.trim() && (Number.isNaN(receivedAmt) || receivedAmt === null || receivedAmt < 0)) return "Check the amount received";
+    if (sale && receivedAmt !== null && receivedAmt > total) return "The amount received is more than the total";
+    if (sale && remaining > 0 && !party.trim()) return "Type the customer name so the remaining amount can be added to their account";
     for (let i = 0; i < lines.length; i++) {
       const c = calc[i];
       const l = lines[i];
@@ -136,6 +144,7 @@ export default function TradePage(props: { mode: "sale" | "purchase"; preset?: s
         photos,
         details,
         guarantors: sale ? guarantors : [],
+        payment: sale && receivedAmt !== null && !Number.isNaN(receivedAmt) ? { received: receivedAmt, remind_days: Number(remindDays) || undefined } : undefined,
       });
       setConfirm(false);
       setDone(r);
@@ -156,6 +165,7 @@ export default function TradePage(props: { mode: "sale" | "purchase"; preset?: s
     setDiscount("");
     setPhotos([]);
     setDetails([]);
+    setReceived("");
     setGuarantors([
       { name: "", cnic: "" },
       { name: "", cnic: "" },
@@ -287,6 +297,23 @@ export default function TradePage(props: { mode: "sale" | "purchase"; preset?: s
               <span>Total</span>
               <strong data-testid="trade-total">{money(total)}</strong>
             </div>
+            {sale && (
+              <>
+                <div>
+                  <span>Received now</span>
+                  <input inputMode="decimal" value={received} onChange={(e) => setReceived(e.target.value)} placeholder={money(total)} style={{ width: 140 }} aria-label="Received now" data-testid="trade-received" />
+                </div>
+                {remaining > 0 && (
+                  <div className="pay-due" data-testid="trade-remaining">
+                    <span>
+                      Remaining <b>{money(remaining)}</b> goes to the account of <b>{party.trim() || "the customer"}</b>. Remind me after
+                    </span>
+                    <input inputMode="numeric" value={remindDays} onChange={(e) => setRemindDays(e.target.value.replace(/\D/g, ""))} style={{ width: 70 }} aria-label="Remind after days" data-testid="trade-remind-days" />
+                    <span>days</span>
+                  </div>
+                )}
+              </>
+            )}
           </div>
         </div>
         <ErrorBox text={error} />

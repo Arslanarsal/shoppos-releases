@@ -769,3 +769,46 @@ fn guarantors_on_sales_can_be_added_later_and_never_removed() {
     assert!(db.execute("DELETE FROM txn_guarantors", []).is_err());
     assert!(db.execute("UPDATE txn_guarantors SET name='x'", []).is_err());
 }
+
+#[test]
+fn parties_partial_payment_balance_and_reminder() {
+    let dir = tempfile::tempdir().unwrap();
+    let core = new_shop(dir.path());
+    let (_, desk) = setup_desks(&core);
+    ok(&core, "purchase_post", json!({ "client_token": tok(), "business_date": "2026-03-01", "lines": [{ "item_id": desk, "qty": 6, "unit_price": 6000000 }] }));
+    let s = ok(&core, "sale_post", json!({ "client_token": tok(), "business_date": "2026-11-01", "party": "Ahsan",
+        "payment": { "received": 5000000, "phone": "0344-4450512" },
+        "lines": [{ "item_id": desk, "qty": 1, "unit_price": 10000000 }] }));
+    assert_eq!(s["payment"]["received"], 5000000);
+    assert_eq!(s["payment"]["remaining"], 5000000, "100,000 sale, 50,000 paid, 50,000 remaining");
+    let pid = s["payment"]["party_id"].as_i64().unwrap();
+    let p = ok(&core, "party_get", json!({ "id": pid }));
+    assert_eq!(p["balance"], 5000000);
+    assert_eq!(p["phone"], "0344-4450512");
+    assert_eq!(p["reminder"]["due_date"], "2026-12-01", "reminder 30 days after the sale by default");
+    assert_eq!(ok(&core, "reminders_due", json!({ "today": "2026-11-30" })).as_array().unwrap().len(), 0);
+    let due = ok(&core, "reminders_due", json!({ "today": "2026-12-01" }));
+    assert_eq!(due[0]["name"], "Ahsan");
+    assert_eq!(due[0]["balance"], 5000000);
+    ok(&core, "party_entry", json!({ "client_token": "pay1", "party_id": pid, "business_date": "2026-12-05", "kind": "got", "amount": 2000000, "note": "cash" }));
+    let again = ok(&core, "party_entry", json!({ "client_token": "pay1", "party_id": pid, "business_date": "2026-12-05", "kind": "got", "amount": 2000000 }));
+    assert_eq!(again["balance"], 3000000, "pressing save twice records the payment once");
+    assert_eq!(again["reminder"]["due_date"], "2027-01-04", "reminder moves 30 days after the last entry");
+    ok(&core, "settings_set", json!({ "reminder_days": 15 }));
+    let p2 = ok(&core, "party_entry", json!({ "client_token": "pay2", "party_id": pid, "business_date": "2026-12-10", "kind": "got", "amount": 3000000 }));
+    assert_eq!(p2["balance"], 0);
+    assert!(p2["reminder"].is_null(), "fully paid closes the reminder");
+    let s2 = ok(&core, "sale_post", json!({ "client_token": tok(), "business_date": "2026-12-11", "party": "ahsan",
+        "payment": { "received": 0, "remind_days": 7 }, "lines": [{ "item_id": desk, "qty": 1, "unit_price": 9000000 }] }));
+    assert_eq!(s2["payment"]["party_id"], pid, "same customer name joins the same account");
+    assert_eq!(ok(&core, "party_get", json!({ "id": pid }))["reminder"]["due_date"], "2026-12-18");
+    let paid_full = ok(&core, "sale_post", json!({ "client_token": tok(), "business_date": "2026-12-11", "party": "Cash buyer", "payment": { "received": 1000 }, "lines": [{ "item_id": desk, "qty": 1, "unit_price": 1000 }] }));
+    assert!(paid_full["payment"].is_null(), "fully paid sale without an account does not make a party");
+    assert!(err(&core, "sale_post", json!({ "client_token": tok(), "business_date": "2026-12-11", "lines": [{ "item_id": desk, "qty": 1, "unit_price": 1000 }], "payment": { "received": 500 } })).contains("customer name"));
+    let list = ok(&core, "party_list", json!({ "q": "" }));
+    assert_eq!(list["will_get"], 9000000);
+    let db = rusqlite::Connection::open(dir.path().join("shop.db")).unwrap();
+    assert!(db.execute("DELETE FROM party_entries", []).is_err());
+    assert!(db.execute("UPDATE party_entries SET amount=1", []).is_err());
+    assert!(db.execute("DELETE FROM parties", []).is_err());
+}

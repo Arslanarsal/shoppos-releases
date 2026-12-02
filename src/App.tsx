@@ -1,5 +1,6 @@
 import Icon from "./components/Icon";
 import LangSwitch from "./components/LangSwitch";
+import PartiesPage, { PartyPage, ReminderBell } from "./pages/Parties";
 import { ShowroomLogo, TractorDrawing } from "./components/TractorArt";
 import { PhotoHost } from "./components/PhotoViewer";
 import { useCallback, useEffect, useState } from "react";
@@ -8,7 +9,7 @@ import { ago, setFormat, Settings } from "./format";
 import { AppCtx, go, useApp, useRoute, useToasts } from "./ui";
 import Home from "./pages/Home";
 import ItemsPage from "./pages/Items";
-import ItemEdit from "./pages/ItemEdit";
+import ItemEdit, { QuickAddItem } from "./pages/ItemEdit";
 import ItemView from "./pages/ItemView";
 import TradePage from "./pages/Trade";
 import HistoryPage from "./pages/History";
@@ -20,7 +21,7 @@ import { Activate, Welcome, Problem } from "./pages/Startup";
 
 type Boot = { phase: "update" | "opening" | "done" | "locked"; state?: any; update?: string; code?: string };
 
-const WATERMARK: Record<string, number> = { "/": 0, "/sale": 1, "/purchase": 1, "/items": 2, "/reports": 0, "/history": 2, "/categories": 1, "/settings": 2 };
+const WATERMARK: Record<string, number> = { "/parties": 0, "/": 0, "/sale": 1, "/purchase": 1, "/items": 2, "/reports": 0, "/history": 2, "/categories": 1, "/settings": 2 };
 
 export function applyLook(s: Partial<Settings>) {
   const root = document.documentElement;
@@ -128,7 +129,7 @@ function Main(props: { updateNote: string; migratedFrom: number | null }) {
       page = <ItemsPage query={route.query} />;
       break;
     case "item":
-      if (seg[1] === "new") page = <ItemEdit key="new" categoryId={route.query.get("category")} />;
+      if (seg[1] === "new") page = route.query.get("full") ? <ItemEdit key="new-full" categoryId={route.query.get("category")} /> : <QuickAddItem key="new" categoryId={route.query.get("category")} />;
       else if (seg[2] === "edit") page = <ItemEdit key={`e${seg[1]}`} id={Number(seg[1])} />;
       else page = <ItemView key={seg[1]} id={Number(seg[1])} />;
       break;
@@ -143,6 +144,12 @@ function Main(props: { updateNote: string; migratedFrom: number | null }) {
       break;
     case "categories":
       page = <CategoriesPage selected={route.query.get("id")} />;
+      break;
+    case "parties":
+      page = <PartiesPage />;
+      break;
+    case "party":
+      page = <PartyPage key={seg[1]} id={Number(seg[1])} />;
       break;
     case "settings":
       page = <SettingsPage tab={route.query.get("tab") ?? "shop"} />;
@@ -160,6 +167,7 @@ function Main(props: { updateNote: string; migratedFrom: number | null }) {
     { to: "/history", label: "History", icon: "history" },
     { to: "/reports", label: "Reports", icon: "reports" },
     { to: "/categories", label: "Categories & fields", icon: "categories" },
+    { to: "/parties", label: "Parties", icon: "parties" },
     { to: "/settings", label: "Settings", icon: "settings" },
   ];
   const active = (to: string) => (to === "/" ? route.path === "/" : route.path === to || (to === "/items" && route.path.startsWith("/item/") && !route.path.startsWith("/item/new")));
@@ -187,6 +195,7 @@ function Main(props: { updateNote: string; migratedFrom: number | null }) {
         </aside>
         <main className="content">
           <div className="topbar no-print">
+            <ReminderBell />
             <LangSwitch />
           </div>
           <TractorDrawing variant={WATERMARK[route.path] ?? 0} className="app-watermark no-print" testid="app-watermark" />

@@ -1653,3 +1653,91 @@ html[dir="rtl"] .r-qty {
 .g-num {
   width: 1.3rem;
 }
+
+.topbar {
+  gap: 0.6rem;
+  align-items: center;
+}
+.bell-wrap {
+  position: relative;
+}
+.bell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--muted);
+  cursor: pointer;
+}
+.bell-on {
+  color: var(--err);
+  border-color: var(--err);
+}
+.bell-count {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--err);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+.bell-menu {
+  position: absolute;
+  right: 0;
+  top: 2.6rem;
+  width: 320px;
+  max-height: 60vh;
+  overflow: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  padding: 0.75rem;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.bell-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  text-align: start;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: none;
+  padding: 0.5rem;
+  cursor: pointer;
+  color: var(--text);
+}
+.bell-item:hover {
+  background: var(--hover);
+}
+.pay-due {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  color: var(--err);
+  max-width: 420px;
+}
+.r-due {
+  font-weight: 700;
+}
+.content > .topbar {
+  z-index: 30;
+}
